@@ -20,6 +20,7 @@ import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.LocationSettingsResponse;
 import com.google.android.gms.location.LocationSettingsStatusCodes;
@@ -158,15 +159,16 @@ public class FusedLocationProvider implements LocationProvider {
   }
 
   private LocationRequest buildLocationRequest(LocationOptions options) {
-    LocationRequest locationRequest = new LocationRequest();
     int priority = getLocationPriority(options.getAccuracy());
 
-    locationRequest.setPriority(priority)
-      .setInterval(options.getInterval())
-      .setFastestInterval(options.getFastestInterval())
-      .setSmallestDisplacement(isSingleUpdate ? 0 : options.getDistanceFilter());
+    LocationRequest.Builder builder = new LocationRequest.Builder(priority, options.getInterval())
+      .setMinUpdateIntervalMillis(options.getFastestInterval());
 
-    return locationRequest;
+    if (!isSingleUpdate) {
+      builder.setMinUpdateDistanceMeters(options.getDistanceFilter());
+    }
+
+    return builder.build();
   }
 
   private void checkLocationSettings() {
@@ -257,13 +259,13 @@ public class FusedLocationProvider implements LocationProvider {
   private int getLocationPriority(LocationAccuracy locationAccuracy) {
     switch (locationAccuracy) {
       case high:
-        return LocationRequest.PRIORITY_HIGH_ACCURACY;
+        return Priority.PRIORITY_HIGH_ACCURACY;
       case balanced:
-        return LocationRequest.PRIORITY_BALANCED_POWER_ACCURACY;
+        return Priority.PRIORITY_BALANCED_POWER_ACCURACY;
       case low:
-        return LocationRequest.PRIORITY_LOW_POWER;
+        return Priority.PRIORITY_LOW_POWER;
       case passive:
-        return LocationRequest.PRIORITY_NO_POWER;
+        return Priority.PRIORITY_PASSIVE;
       default:
         throw new IllegalStateException("Unexpected value: " + locationAccuracy);
     }
